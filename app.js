@@ -138,7 +138,7 @@ function check(s) {
     Resolved: "Check closed. A new flow cycle will open another check.",
   }[stage];
   $("sent").textContent = s.sent;
-  const left = i ? Math.max(0, i.start + 120 - s.now) : 0;
+  const left = i ? Math.max(0, (i.assigned ?? i.start) + 120 - s.now) : 0;
   $("timer").innerHTML =
     stage === "Open"
       ? "Backup in<strong>" +
@@ -153,6 +153,7 @@ function check(s) {
   $("resolve").hidden = stage !== "Acknowledged";
 }
 function render() {
+  document.dispatchEvent(new Event("relaychange"));
   $("time").textContent = fmt(state.now);
   sensor(state);
   households(state);
@@ -203,6 +204,7 @@ $("dismiss").onclick = () => $("help").close();
 $("reset").onclick = () =>
   manual(() => {
     state = morning();
+    document.dispatchEvent(new Event("relayreset"));
     $("reason").value = "";
     $("seen").value = 36;
     score();
@@ -301,6 +303,7 @@ $("play").onclick = () => {
     return;
   }
   state = initial();
+  document.dispatchEvent(new Event("relaytour"));
   let pos = 0;
   $("feedback").hidden = true;
   $("reason").value = "";

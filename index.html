@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Relay · Water supply simulator</title>
+    <title>Relay · Community water alerts</title>
     <meta
       name="description"
       content="Simulate an ESP32 inlet sensor, check alerts and record what actually reached three homes. An educational Clone Hackathon demo by Pranjal Jha."
     />
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body>
     <header>
@@ -30,6 +30,10 @@
           >Relay
         </div>
         <span class="tag">Simulation</span>
+        <nav>
+          <a id="simLink" href="#simulator">Simulator</a
+          ><a id="deskLink" href="#incidents">Incidents</a>
+        </nav>
         <div class="fill"></div>
         <button class="text" id="info">
           <i data-icon="help"></i>How it works
@@ -37,11 +41,15 @@
         <button id="reset"><i data-icon="reset"></i>Reset</button>
       </div>
     </header>
-    <main class="wrap">
+    <main class="wrap" id="sim">
       <div class="intro row">
         <div>
           <h1>Water supply simulator</h1>
-          <p>Change the inlet flow and see what reaches each home.</p>
+          <p>
+            Change the flow or
+            <a href="#incidents">open the incident queue</a> to see who takes
+            the check.
+          </p>
         </div>
         <div class="tools row">
           <button id="forward" title="Advance the simulated clock by 2 minutes">
@@ -384,15 +392,101 @@
         <span>All readings, homes and alerts are simulated.</span>
       </footer>
     </main>
+    <main id="desk" class="wrap" hidden>
+      <div class="intro row">
+        <div>
+          <h1>Incidents</h1>
+          <p>Maple Colony · Simulated volunteer desk</p>
+        </div>
+        <div class="tools row">
+          <button id="tourDesk"><i data-icon="play"></i>Walkthrough</button
+          ><button id="jump">
+            <i data-icon="clock"></i><span id="deskTime"></span
+            ><b>+2 min</b></button
+          ><button class="primary" id="declare">＋ New incident</button>
+        </div>
+      </div>
+      <div id="walk" role="status" hidden></div>
+      <div id="storage" hidden role="status">
+        Storage unavailable. This session will reset on reload.
+      </div>
+      <div class="deskgrid">
+        <section id="queue">
+          <div class="qhead row">
+            <h2>Incident queue</h2>
+            <button class="push text" id="keys">Commands <kbd>⌘ K</kbd></button>
+          </div>
+          <div id="filters" class="row"></div>
+          <div class="row find">
+            <input
+              id="search"
+              type="search"
+              aria-label="Search incidents"
+              maxlength="80"
+              placeholder="Search title, inlet or #   /"
+            /><select aria-label="Assignment" id="mine">
+              <option>Everyone</option>
+              <option>Assigned to me</option>
+            </select>
+          </div>
+          <div class="cols labels">
+            <span>Status</span><span>Incident</span
+            ><button id="order">Created ↓</button>
+          </div>
+          <div id="results"></div>
+          <div id="qfoot" class="row">
+            <span id="total" aria-live="polite"></span
+            ><span class="push"
+              >↑ ↓ &nbsp; Navigate &nbsp; · &nbsp; Enter &nbsp; Open</span
+            >
+          </div>
+        </section>
+        <section
+          id="detail"
+          tabindex="-1"
+          aria-label="Incident details"
+        ></section>
+      </div>
+      <section class="experiment row">
+        <div class="chip"><i data-icon="chip"></i></div>
+        <div>
+          <h2>Who gets the check?</h2>
+          <p>
+            Two volunteers accept as the backup timer fires. Test three
+            competing writes in this browser.
+          </p>
+        </div>
+        <button id="race" class="push">Run conflict test →</button>
+      </section>
+      <footer>
+        Pranjal Jha · Clone Hackathon educational demo
+        <a
+          href="https://github.com/pranjal2004838/relay"
+          target="_blank"
+          rel="noopener"
+          >View source ↗</a
+        >
+      </footer>
+    </main>
+    <dialog id="action" aria-labelledby="actionTitle">
+      <div class="row">
+        <h2 id="actionTitle"></h2>
+        <button id="closeAction" class="push text" aria-label="Close dialog">
+          ✕
+        </button>
+      </div>
+      <div id="actionBody"></div>
+    </dialog>
     <dialog id="help">
       <div class="row">
         <h2>How Relay works</h2>
         <button class="push" id="dismiss">Close</button>
       </div>
       <p>
-        Run the guided demo, or try these experiments yourself. Start with Reset
-        to restore the opening scene. Each visit runs locally. No real messages
-        leave this page.
+        Open Incidents to accept a check, assign it or resolve it. In the
+        simulator, run the guided demo, or try these experiments yourself. Start
+        with Reset to restore the opening scene. Each visit runs locally. No
+        real messages leave this page.
       </p>
       <ol>
         <li>
@@ -426,7 +520,8 @@
         sensor only sees its own pipe. Keep your usual water checks.
       </p>
     </dialog>
-    <script src="model.js"></script>
-    <script src="app.js"></script>
+    <script src="model.js?v=3"></script>
+    <script src="app.js?v=3"></script>
+    <script src="desk.js?v=3"></script>
   </body>
 </html>

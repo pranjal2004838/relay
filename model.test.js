@@ -87,3 +87,32 @@ test("fresh flow after downtime triggers exactly one batch", () => {
   reconnect(s);
   assert.equal(s.sent, 3);
 });
+test("resolved cycles retain their timeline when the inlet starts again", () => {
+  const s = morning();
+  accept(s);
+  closeCheck(s, "Checked valve");
+  sample(s, 0);
+  sample(s, 8);
+  assert.equal(s.archive[0].reason, "Checked valve");
+  assert.ok(s.archive[0].events.every((e) => e.cycle === 1));
+  assert.equal(s.incident.id, 2);
+});
+test("a new assignment gets a fresh deadline", () => {
+  const s = morning();
+  s.incident.assigned = s.now;
+  advance(s, 119);
+  assert.equal(s.incident.stage, "Open");
+  advance(s, 1);
+  assert.equal(s.incident.stage, "Escalated");
+});
+test("when heartbeat and escalation expire together the log stays ordered", () => {
+  const s = morning();
+  advance(s, 75);
+  disconnect(s);
+  assert.equal(inletStatus(s), "Unknown");
+  assert.equal(s.incident.stage, "Escalated");
+  assert.deepEqual(
+    s.logs.map((e) => e.at),
+    s.logs.map((e) => e.at).sort((a, b) => b - a),
+  );
+});

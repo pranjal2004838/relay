@@ -12,6 +12,7 @@ const initial = () => ({
   incident: null,
   counter: 0,
   logs: [],
+  archive: [],
   taps: [null, null, null],
   lastEvent: null,
   lastState: null,
@@ -19,7 +20,7 @@ const initial = () => ({
   queued: 0,
 });
 function log(s, detail) {
-  s.logs.unshift({ at: s.now, detail });
+  s.logs.unshift({ at: s.now, detail, cycle: s.incident?.id });
   s.logs.length = Math.min(s.logs.length, 80);
 }
 function inletStatus(s) {
@@ -30,15 +31,17 @@ function inletStatus(s) {
 function advance(s, seconds) {
   const i = s.incident,
     end = s.now + seconds;
-  if (i && i.stage === "Open" && end >= i.start + 120) {
-    s.now = i.start + 120;
+  if (i && i.stage === "Open" && end >= (i.assigned ?? i.start) + 120) {
+    s.now = (i.assigned ?? i.start) + 120;
     i.stage = "Escalated";
+    i.owner = "Backup";
     log(s, "No acknowledgement in 2 min. Backup volunteer alerted.");
   }
   if (!s.online && s.now < s.heartbeat + 30 && end >= s.heartbeat + 30) {
     s.now = s.heartbeat + 30;
     log(s, "Heartbeat expired. Inlet status is unknown.");
   }
+  s.logs.sort((a, b) => b.at - a.at);
   s.now = end;
   if (s.online) s.heartbeat = end;
 }
@@ -59,6 +62,11 @@ function receive(s, e) {
     log(s, "Flow resumed. Grouped with the active check, no repeat alert.");
     return;
   }
+  if (s.incident)
+    s.archive.unshift({
+      ...s.incident,
+      events: s.logs.filter((l) => l.cycle === s.incident.id),
+    });
   s.incident = { id: ++s.counter, stage: "Open", start: s.now };
   s.sent += homes.length;
   log(s, "Sustained flow at Inlet A. Three simulated notices sent.");
@@ -110,17 +118,14 @@ function report(s, home, tap) {
 }
 function accept(s) {
   if (!["Open", "Escalated"].includes(s.incident?.stage)) return;
-  log(
-    s,
-    s.incident.stage === "Open"
-      ? "Primary volunteer accepted the check."
-      : "Backup volunteer accepted the check.",
-  );
+  log(s, "You accepted the check. Escalation paused.");
   s.incident.stage = "Acknowledged";
+  s.incident.owner = "You";
 }
 function closeCheck(s, reason) {
   if (s.incident?.stage !== "Acknowledged" || !reason) return;
   s.incident.stage = "Resolved";
+  s.incident.reason = reason;
   log(s, "Check closed · " + reason + ".");
 }
 function morning() {

@@ -111,7 +111,7 @@ function sensor(s) {
     "  ·  " +
     (s.online ? "#" + s.sequence : s.queued + " queued");
   $("signal").setAttribute("aria-checked", String(s.online));
-  $("signal").firstChild.textContent = s.online ? "Online" : "Offline";
+  $("signal").firstElementChild.textContent = s.online ? "Online" : "Offline";
   $("replay").disabled = !s.lastEvent || !s.online;
   const msg = !s.online
     ? "Sensor offline. Inlet status unknown. Keep your usual checks."
@@ -182,7 +182,7 @@ function score() {
 function halt(keep = false) {
   clearInterval(timer);
   timer = null;
-  $("play").lastChild.textContent = "Run demo";
+  $("play").lastElementChild.textContent = "Run demo";
   $("guide").hidden = !keep;
 }
 function manual(fn) {
@@ -305,7 +305,7 @@ $("play").onclick = () => {
   $("feedback").hidden = true;
   $("reason").value = "";
   $("guide").hidden = false;
-  $("play").lastChild.textContent = "End demo";
+  $("play").lastElementChild.textContent = "End demo";
   const step = () => {
     const [caption, act] = tour[pos++];
     act(state);

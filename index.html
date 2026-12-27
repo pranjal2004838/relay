@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Relay · Water supply simulator</title>
+    <meta
+      name="description"
+      content="Simulate an ESP32 inlet sensor, check alerts and record what actually reached three homes. An educational Clone Hackathon demo by Pranjal Jha."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <div class="brand">
+          <svg viewBox="0 0 40 42" aria-hidden="true">
+            <path
+              d="M20 1C12 12 3 19 3 26a17 16 0 0 0 34 0C37 19 28 12 20 1Z"
+              fill="#087c71"
+            />
+            <path
+              d="M7 25q6 -5 13 0t13 0M10 31q5 -4 10 0t10 0"
+              stroke="white"
+              stroke-width="3"
+              fill="none"
+              stroke-linecap="round"
+            /></svg
+          >Relay
+        </div>
+        <span class="tag">Simulation</span>
+        <div class="fill"></div>
+        <button class="text" id="info">
+          <i data-icon="help"></i>How it works
+        </button>
+        <button id="reset"><i data-icon="reset"></i>Reset</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro row">
+        <div>
+          <h1>Water supply simulator</h1>
+          <p>Change the inlet flow and see what reaches each home.</p>
+        </div>
+        <div class="tools row">
+          <button id="forward" title="Advance the simulated clock by 2 minutes">
+            <i data-icon="clock"></i><span id="time"></span
+            ><b>+2 min</b></button
+          ><button class="primary" id="play">
+            <i data-icon="play"></i><span>Run demo</span>
+          </button>
+        </div>
+      </div>
+      <div id="guide" hidden role="status"></div>
+      <div class="columns">
+        <div class="stack">
+          <section class="map">
+            <div class="pad row">
+              <h2><i data-icon="map"></i>Inlet A</h2>
+              <span class="sub location">Maple Colony</span
+              ><span id="status" class="pill push"></span>
+            </div>
+            <svg
+              viewBox="0 0 760 264"
+              id="scene"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-label="Illustration of a water tower, inlet sensor and three household taps"
+              role="img"
+            >
+              <defs>
+                <pattern
+                  id="grid"
+                  width="25"
+                  height="25"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <path
+                    d="M25 0H0V25"
+                    stroke="#b6ded7"
+                    stroke-width=".65"
+                    fill="none"
+                  />
+                </pattern>
+                <pattern
+                  id="tiles"
+                  width="11"
+                  height="6"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <path
+                    d="M0 0V6H11"
+                    stroke="#fff"
+                    stroke-opacity=".3"
+                    fill="none"
+                  />
+                </pattern>
+                <g id="tree" stroke="#467f77" stroke-width="1.6">
+                  <path
+                    fill="#97cdb2"
+                    d="M-14 -23Q-15 -39 0 -60Q15 -39 14 -23A14 14 0 0 1-14 -23Z"
+                  />
+                  <path d="M0 -42V0M0 -23L7 -30M0 -31L-6 -37" fill="none" />
+                </g>
+                <g
+                  id="house"
+                  stroke="#255257"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M-47 0V-51L-15 -82L19 -51V0Z" fill="#fff9e7" />
+                  <path d="M19 -51H53V0H19Z" fill="#e8dec5" />
+                  <path d="M26 -80V-94H37V-74" fill="#fff9e7" />
+                  <path d="M-15 -84H24L59 -48H17Z" fill="currentColor" />
+                  <path d="M-15 -84H24L59 -48H17Z" fill="url(#tiles)" />
+                  <path
+                    d="M-54 -48L-15 -88L24 -48H14L-15 -77L-44 -48Z"
+                    fill="currentColor"
+                  />
+                  <path d="M-38 0V-33H-19V0Z" fill="currentColor" />
+                  <circle
+                    cx="-23"
+                    cy="-15"
+                    r="1.65"
+                    fill="white"
+                    stroke="none"
+                  />
+                  <path
+                    d="M-9 -33H9V-14H-9ZM29 -33H43V-14H29Z"
+                    fill="#cbebed"
+                  />
+                  <path
+                    d="M0 -33V-14M36 -33V-14M-9 -24H9M29 -24H43"
+                    stroke-width="1.3"
+                  />
+                  <circle cx="-15" cy="-56" r="5.3" fill="#cfebed" />
+                  <path d="M-52 0H58" stroke-linecap="round" stroke-width="4" />
+                </g>
+                <g id="cloud" fill="white">
+                  <path
+                    d="M0 0A13 13 0 0 1 15 -13A20 20 0 0 1 54 -14A14 14 0 0 1 73 0Z"
+                  />
+                </g>
+              </defs>
+              <path fill="#e6f5f1" d="M0 0H760V264H0Z" />
+              <rect width="760" height="264" fill="url(#grid)" />
+              <circle cx="657" cy="56" r="30" fill="#ffe097" />
+              <use href="#cloud" x="108" y="43" />
+              <use href="#cloud" x="575" y="77" />
+              <use href="#cloud" transform="translate(301 74) scale(.7)" />
+              <path
+                d="M432 38q6 -2 10 5q1 -7 8 -8m12 20q5 -2 8 3q1 -6 7 -6"
+                stroke="#658e89"
+                stroke-width="2"
+                fill="none"
+                stroke-linecap="round"
+              />
+              <path
+                fill="#cde8de"
+                d="M0 132Q53 98 121 147Q167 102 224 138Q297 73 350 127Q440 86 508 134Q571 92 645 128Q712 87 760 117V190H0"
+              />
+              <path
+                fill="#a6d2bf"
+                d="M0 152Q40 128 106 158Q176 116 248 164Q328 130 394 158Q467 129 533 163Q615 119 680 155Q727 131 760 160V190H0"
+              />
+              <path fill="#d9eee4" d="M0 182H760V264H0Z" />
+              <path stroke="#86b5a6" d="M0 182H760" />
+              <use href="#tree" transform="translate(25 181) scale(.73)" />
+              <use href="#tree" transform="translate(176 181) scale(1.12)" />
+              <use href="#tree" transform="translate(385 181) scale(.98)" />
+              <use href="#tree" transform="translate(544 182) scale(1.17)" />
+              <use href="#tree" transform="translate(718 182) scale(.85)" />
+              <g stroke="#28575b" stroke-width="2.5" stroke-linejoin="round">
+                <path
+                  d="M68 101L122 179M116 101L62 179M63 142H121"
+                  fill="none"
+                />
+                <path
+                  d="M61 106L53 181H62L70 106ZM113 106L121 181H130L122 106Z"
+                  fill="#5d9592"
+                />
+                <path
+                  d="M50 61Q91 28 133 61V99Q131 113 92 113T50 99Z"
+                  fill="#fcf9e8"
+                />
+                <path
+                  d="M51 72Q89 83 132 72V99Q131 110 92 111T51 99"
+                  fill="#75c9d1"
+                  stroke="none"
+                />
+                <path d="M44 62L89 38H95L139 62Z" fill="#368a88" />
+                <path
+                  d="M90 75Q70 97 91 99Q112 97 90 75Z"
+                  fill="white"
+                  stroke-width="1.6"
+                />
+                <path d="M43 104H140V111H43Z" fill="#4e9992" />
+                <path
+                  d="M128 66V180M139 66V180M128 80H139M128 92H139M128 117H139M128 130H139M128 143H139M128 156H139M128 169H139"
+                  stroke-width="1.6"
+                />
+              </g>
+              <use href="#house" x="301" y="181" color="#2f9892" />
+              <use href="#house" x="461" y="181" color="#e88759" />
+              <use href="#house" x="621" y="181" color="#628ab6" />
+              <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+                <path
+                  d="M91 113V216H621M301 216V187M461 216V187M621 216V187"
+                  stroke="#477477"
+                  stroke-width="13"
+                />
+                <path
+                  d="M91 113V216H621M301 216V187M461 216V187M621 216V187"
+                  stroke="#f6fcf9"
+                  stroke-width="8"
+                />
+                <path
+                  id="stream"
+                  d="M91 113V216H199"
+                  stroke="#10a3b7"
+                  stroke-width="6"
+                  stroke-dasharray="9 10"
+                />
+                <path
+                  id="trunk"
+                  d="M220 216H621"
+                  stroke="#75b7c0"
+                  stroke-width="4"
+                  stroke-dasharray="3 12"
+                />
+              </g>
+              <g fill="#153e43">
+                <rect x="188" y="198" width="40" height="36" rx="8" />
+                <rect
+                  x="196"
+                  y="205"
+                  width="24"
+                  height="21"
+                  rx="3"
+                  fill="#3d696a"
+                />
+                <circle cx="208" cy="216" r="5" id="led" fill="#87ffc5" />
+              </g>
+              <path
+                d="M199 193Q208 184 217 193M194 188Q208 174 222 188"
+                stroke="#255257"
+                fill="none"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                id="wifi"
+              />
+              <g
+                font-family="Arial,sans-serif"
+                font-size="15"
+                font-weight="bold"
+                fill="#255257"
+                text-anchor="middle"
+              >
+                <text x="91" y="248">Inlet A</text>
+                <text x="208" y="251" font-size="12">ESP32</text>
+                <text x="301" y="248">Home A</text>
+                <text x="461" y="248">Home B</text>
+                <text x="621" y="248">Home C</text>
+              </g>
+              <g stroke="#fff" stroke-width="3">
+                <circle id="pin0" cx="301" cy="186" r="8" />
+                <circle id="pin1" cx="461" cy="186" r="8" />
+                <circle id="pin2" cx="621" cy="186" r="8" />
+              </g>
+            </svg>
+
+            <div class="note" id="notice" aria-live="polite"></div>
+          </section>
+          <section class="pad" id="houses">
+            <div class="row">
+              <h2><i data-icon="house"></i>Household reports</h2>
+              <span class="sub push" id="checked"></span>
+            </div>
+            <p>
+              Report what you see at each tap. An inlet alert can’t confirm it.
+            </p>
+            <div id="reports"></div>
+          </section>
+          <section class="pad" id="feed">
+            <div class="row">
+              <h2><i data-icon="list"></i>Event history</h2>
+              <button class="text push" id="export">
+                Export CSV <i data-icon="down"></i>
+              </button>
+            </div>
+            <ol id="events"></ol>
+          </section>
+        </div>
+        <aside class="stack">
+          <section class="pad" id="control">
+            <div class="row">
+              <h2><i data-icon="chip"></i>Sensor controls</h2>
+              <span class="sub push">ESP32</span>
+            </div>
+            <div class="row read">
+              <div>
+                <label for="rate">Inlet flow</label>
+                <div>
+                  <strong id="value"></strong> <span class="sub">L/min</span>
+                </div>
+              </div>
+              <svg
+                viewBox="0 0 140 52"
+                id="spark"
+                aria-label="Last 32 simulated pulse samples"
+              ></svg>
+            </div>
+            <input
+              type="range"
+              id="rate"
+              min="0"
+              max="15"
+              step="0.2"
+              value="8.4"
+            />
+            <div class="row ends"><span>0</span><span>15 L/min</span></div>
+            <div class="three">
+              <button id="stop">Stop flow</button
+              ><button id="burst">Burst · 2s</button
+              ><button id="start">Steady flow</button>
+            </div>
+            <div class="readout" id="samples"></div>
+            <div class="row line">
+              <span class="row"><i data-icon="wifi"></i>Device Wi-Fi</span
+              ><button
+                role="switch"
+                aria-checked="true"
+                aria-label="Device Wi-Fi"
+                id="signal"
+                class="push"
+              >
+                <span>Online</span><em></em>
+              </button>
+            </div>
+            <button id="replay">
+              <i data-icon="repeat"></i>Replay last packet
+            </button>
+            <div id="feedback" class="neutral" role="status" hidden></div>
+          </section>
+          <section class="pad" id="incident">
+            <div class="row">
+              <h2><i data-icon="bell"></i>Volunteer check</h2>
+              <span id="stage" class="pill push"></span>
+            </div>
+            <p id="instruction"></p>
+            <div class="row stats">
+              <div>Notices sent<strong id="sent"></strong></div>
+              <div id="timer"></div>
+            </div>
+            <button class="primary" id="ack">Acknowledge</button>
+            <form id="resolve" hidden>
+              <label for="reason">Reason for closing</label
+              ><select required id="reason">
+                <option value="">Choose a reason</option>
+                <option>Inlet checked</option>
+                <option>Supply ended</option>
+                <option>Unable to verify</option></select
+              ><button class="primary">Resolve check</button>
+            </form>
+          </section>
+          <section class="pad" id="timing">
+            <h2><i data-icon="clock"></i>Was the alert useful?</h2>
+            <p>
+              Example at Home A. Water flows from 05:38 to 05:55. Getting ready
+              takes 3 minutes and filling takes 12.
+            </p>
+            <div class="row">
+              <label for="seen">Alert seen at</label
+              ><b class="push" id="seenAt"></b>
+            </div>
+            <input id="seen" type="range" min="32" max="55" value="36" />
+            <div class="row ends"><span>05:32</span><span>05:55</span></div>
+            <div id="result" aria-live="polite"></div>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        Pranjal Jha · Clone Hackathon educational demo
+        <span>All readings, homes and alerts are simulated.</span>
+      </footer>
+    </main>
+    <dialog id="help">
+      <div class="row">
+        <h2>How Relay works</h2>
+        <button class="push" id="dismiss">Close</button>
+      </div>
+      <p>
+        Run the guided demo, or try these experiments yourself. Start with Reset
+        to restore the opening scene. Each visit runs locally. No real messages
+        leave this page.
+      </p>
+      <ol>
+        <li>
+          <b>Try a false start.</b> Stop flow, then try a two-second burst. The
+          ESP32 model counts pulses in three two-second windows. With a sample
+          calibration of 450 pulses per litre, three readings at or above 30
+          pulses start flow. Three at or below 12 stop it. These thresholds need
+          bench testing.
+        </li>
+        <li>
+          <b>Separate the evidence.</b> Steady flow creates a check and three
+          simulated notices. Each tap needs its own report. A dry tap can
+          coexist with a flowing inlet. Reports expire after ten virtual
+          minutes.
+        </li>
+        <li>
+          <b>Miss a check.</b> Advance two minutes to reach the backup.
+          Acknowledge to accept responsibility, then resolve with a reason. Stop
+          and restart flow to open a new check.
+        </li>
+        <li>
+          <b>Lose the signal.</b> Switching Wi-Fi off skips 30 seconds to
+          heartbeat expiry. Change the flow while offline, then reconnect.
+          Buffered events count as history. Only the fresh reading can trigger a
+          notice. Replay a packet to test deduplication.
+        </li>
+      </ol>
+      <p>
+        Time moves only through controls and the guided demo. The separate
+        timing example shows why a correct warning may still be too late. The
+        sensor only sees its own pipe. Keep your usual water checks.
+      </p>
+    </dialog>
+    <script src="model.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
